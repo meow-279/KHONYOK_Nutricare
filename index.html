@@ -3610,100 +3610,92 @@
 
     // =========================================================================
     // ระบบตั้งค่าและการเชื่อมต่อ Google Apps Script & Google Sheets (บันทึกเฉพาะหน้าที่ 1–5)
-    // =========================================================================
-    const GAS_STORAGE_KEY = 'nutrition_gas_settings_v1';
-    const DEFAULT_GAS_SHEET_NAME = 'Nutrition_Records';
-        const FIXED_GAS_URL = 'https://script.google.com/macros/s/AKfycbzbsi1uxv5FQbF5peM-Rq6qIwnMhQVeeDEKhfjWVGh6N6hxxEQPPDmipnmBjA9WDsPh9g/exec';
-    const FIXED_GAS_TOKEN = '';
-    let gasConfigMem = { url: '', sheetName: DEFAULT_GAS_SHEET_NAME, token: '' };
+    // =========================================================================const GAS_STORAGE_KEY = 'nutrition_gas_settings_v1';
+ const DEFAULT_GAS_SHEET_NAME = 'Nutrition_Records';
+ const FIXED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwvOuXPpGkWrZ_WLapUNXUCubPyvFor3nL6TaSwrp_DO3Y7tT7fkOwEZXcIDRdMFiVN9A/exec';
+ const FIXED_GAS_TOKEN = '';
+ let gasConfigMem = { url: FIXED_GAS_URL, sheetName: DEFAULT_GAS_SHEET_NAME, token: FIXED_GAS_TOKEN };
 
-    function readGasConfig() {
-        try {
-            const raw = localStorage.getItem(GAS_STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                gasConfigMem = {
-                    url: (parsed.url || '').trim(),
-                    sheetName: (parsed.sheetName || DEFAULT_GAS_SHEET_NAME).trim() || DEFAULT_GAS_SHEET_NAME,
-                    token: (parsed.token || '').trim()
-                };
-            }
-        } catch (err) {
-            // กรณีเบราว์เซอร์จำกัดการใช้ localStorage (เช่น โหมดส่วนตัวบน iPad) ใช้ค่าในหน่วยความจำแทน
-        }
-        return gasConfigMem;
-    }
+ function readGasConfig() {
+     const fixedUrl = FIXED_GAS_URL.trim();
+     if (fixedUrl.startsWith('https://script.google.com/') && !fixedUrl.includes('วางรหัสของคุณ')) {
+         gasConfigMem = {
+             url: fixedUrl,
+             sheetName: DEFAULT_GAS_SHEET_NAME,
+             token: FIXED_GAS_TOKEN.trim()
+         };
+         return gasConfigMem;
+     }
+     try {
+         const raw = localStorage.getItem(GAS_STORAGE_KEY);
+         if (raw) {
+             const parsed = JSON.parse(raw);
+             gasConfigMem = {
+                 url: (parsed.url || '').trim(),
+                 sheetName: (parsed.sheetName || DEFAULT_GAS_SHEET_NAME).trim() || DEFAULT_GAS_SHEET_NAME,
+                 token: (parsed.token || '').trim()
+             };
+         }
+     } catch (err) {
+         // กรณีเบราว์เซอร์จำกัดการใช้ localStorage ใช้ค่าในหน่วยความจำแทน
+     }
+     return gasConfigMem;
+ }
 
-    function writeGasConfig(cfg) {
-        gasConfigMem = {
-            url: (cfg.url || '').trim(),
-            sheetName: (cfg.sheetName || DEFAULT_GAS_SHEET_NAME).trim() || DEFAULT_GAS_SHEET_NAME,
-            token: (cfg.token || '').trim()
-        };
-        try {
-            localStorage.setItem(GAS_STORAGE_KEY, JSON.stringify(gasConfigMem));
-        } catch (err) {
-            // ข้ามอย่างปลอดภัยหากบันทึก localStorage ไม่ได้
-        }
-    }
+ function writeGasConfig(cfg) {
+     gasConfigMem = {
+         url: (cfg.url || '').trim(),
+         sheetName: (cfg.sheetName || DEFAULT_GAS_SHEET_NAME).trim() || DEFAULT_GAS_SHEET_NAME,
+         token: (cfg.token || '').trim()
+     };
+     try {
+         localStorage.setItem(GAS_STORAGE_KEY, JSON.stringify(gasConfigMem));
+     } catch (err) {}
+ }
 
-    function removeGasConfig() {
-        gasConfigMem = { url: '', sheetName: DEFAULT_GAS_SHEET_NAME, token: '' };
-        try {
-            localStorage.removeItem(GAS_STORAGE_KEY);
-        } catch (err) {}
-    }
+ function removeGasConfig() {
+     gasConfigMem = { url: '', sheetName: DEFAULT_GAS_SHEET_NAME, token: '' };
+     try {
+         localStorage.removeItem(GAS_STORAGE_KEY);
+     } catch (err) {}
+ }
 
-    function validateGasUrl(url) {
-        const clean = (url || '').trim();
-        if (!clean) return 'กรุณากรอก Web App URL จาก Google Apps Script';
-        if (clean.includes('docs.google.com/spreadsheets')) {
-            return 'ลิงก์นี้เป็นลิงก์ไฟล์ Google Sheets ไม่ใช่ลิงก์ Web App กรุณาใช้ลิงก์ที่ลงท้ายด้วย /exec จากหน้า Deploy ของ Google Apps Script';
-        }
-        const pathOnly = clean.split('?')[0];
-        if (pathOnly.endsWith('/dev')) {
-            return 'ลิงก์ลงท้ายด้วย /dev ใช้ทดสอบเฉพาะเจ้าของบัญชีเท่านั้น กรุณา Deploy เป็น Web app เพื่อใช้ลิงก์ที่ลงท้ายด้วย /exec';
-        }
-        if (!clean.startsWith('https://script.google.com/')) {
-            return 'ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://script.google.com/macros/s/... และลงท้ายด้วย /exec';
-        }
-        if (!pathOnly.endsWith('/exec')) {
-            return 'ลิงก์ Web App ต้องลงท้ายด้วย /exec กรุณาคัดลอกลิงก์จากหน้า Deploy อีกครั้ง';
-        }
-        return '';
-    }
+ function validateGasUrl(url) {
+     const clean = (url || '').trim();
+     if (!clean || clean.includes('วางรหัสของคุณ')) {
+         return 'กรุณาใส่ Web App URL จริงที่ลงท้ายด้วย /exec ในโค้ด FIXED_GAS_URL';
+     }
+     if (clean.includes('docs.google.com/spreadsheets')) {
+         return 'ลิงก์นี้เป็นลิงก์ไฟล์ Google Sheets ไม่ใช่ลิงก์ Web App กรุณาใช้ลิงก์ที่ลงท้ายด้วย /exec จากหน้า Deploy ของ Google Apps Script';
+     }
+     const pathOnly = clean.split('?')[0];
+     if (pathOnly.endsWith('/dev')) {
+         return 'ลิงก์ลงท้ายด้วย /dev ใช้ทดสอบเฉพาะเจ้าของบัญชีเท่านั้น กรุณา Deploy เป็น Web app เพื่อใช้ลิงก์ที่ลงท้ายด้วย /exec';
+     }
+     if (!clean.startsWith('https://script.google.com/')) {
+         return 'ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://script.google.com/macros/s/... และลงท้ายด้วย /exec';
+     }
+     if (!pathOnly.endsWith('/exec')) {
+         return 'ลิงก์ Web App ต้องลงท้ายด้วย /exec กรุณาคัดลอกลิงก์จากหน้า Deploy อีกครั้ง';
+     }
+     return '';
+ }
 
-    function showGasFeedback(elementId, message, type) {
-        const el = document.getElementById(elementId);
-        if (!el) return;
-        el.className = `gas-feedback ${type}`;
-        el.innerText = message;
-        el.style.display = 'block';
-    }
+ function showGasFeedback(elementId, message, type) {
+     const el = document.getElementById(elementId);
+     if (!el) return;
+     el.className = `gas-feedback ${type}`;
+     el.innerText = message;
+     el.style.display = 'block';
+ }
 
-    function updateGasStatusUI() {
-        const cfg = readGasConfig();
-        const isReady = cfg.url !== '' && validateGasUrl(cfg.url) === '';
+ function updateGasStatusUI() {
+     const bar = document.getElementById('gasStatusBar');
+     if (bar) bar.style.display = 'none';
 
-        const dot = document.getElementById('gasStatusDot');
-        const txt = document.getElementById('gasStatusText');
-        const panel = document.getElementById('gasSavePanel');
-        const hint = document.getElementById('gasInlineHint');
-
-        if (dot) dot.classList.toggle('connected', isReady);
-        if (txt) {
-            txt.innerText = isReady
-                ? `เชื่อมต่อ Google Sheets พร้อมใช้งาน (แท็บ: ${cfg.sheetName})`
-                : 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ Google Sheets';
-        }
-        if (panel) panel.classList.toggle('unconfigured', !isReady);
-        if (hint) {
-            hint.innerText = isReady
-                ? `พร้อมบันทึกข้อมูลหน้าที่ 1–5 ลงแท็บ "${cfg.sheetName}" (ไม่รวมสื่อและลิงก์หน้า 6–7)`
-                : 'กรุณากดตั้งค่าและวาง Web App URL (/exec) ก่อนบันทึกข้อมูลหน้าที่ 1–5 ลง Google Sheets';
-        }
-    }
-
+     const panel = document.getElementById('gasSavePanel');
+     if (panel) panel.style.display = 'none';
+ }
     function openGasSettings() {
         const cfg = readGasConfig();
         document.getElementById('gasWebAppUrl').value = cfg.url;
